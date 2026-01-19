@@ -34,13 +34,46 @@
             {{ result.finalScore }}
           </span>
         </el-descriptions-item>
-        <el-descriptions-item label="缺陷数量">
-          <el-tag type="danger" size="large">{{ result.defectCount }}</el-tag>
-        </el-descriptions-item>
         <el-descriptions-item label="总扣分">
           <span style="color: #F56C6C; font-weight: bold;">{{ result.totalDeduct }}</span>
         </el-descriptions-item>
+        <el-descriptions-item label="普通规则违规">
+          <el-tag type="danger">{{ result.defectCount }}</el-tag>
+        </el-descriptions-item>
+        <el-descriptions-item label="Cross规则违规">
+          <el-tag type="warning">{{ result.crossDefectCount || 0 }}</el-tag>
+          <span style="margin-left: 10px; color: #F56C6C; font-weight: bold;" v-if="result.crossTotalDeduct">
+            (扣 {{ result.crossTotalDeduct }} 分)
+          </span>
+        </el-descriptions-item>
       </el-descriptions>
+
+      <div v-if="result.crossDefects && result.crossDefects.length > 0" style="margin-top: 20px;">
+        <el-divider content-position="left">Cross规则违规 (多字段逻辑问题)</el-divider>
+        <el-table :data="result.crossDefects" border stripe style="width: 100%">
+          <el-table-column type="index" label="序号" width="60" />
+          <el-table-column prop="ruleCode" label="规则代码" width="180" show-overflow-tooltip />
+          <el-table-column prop="ruleDescription" label="规则描述" min-width="200" show-overflow-tooltip />
+          <el-table-column label="涉及字段及值" min-width="250">
+            <template #default="{ row }">
+              <div v-if="row.fieldValues">
+                <el-tag v-for="(value, key) in row.fieldValues" :key="key" style="margin-right: 5px; margin-bottom: 5px;">
+                  {{ key }}: {{ value }}
+                </el-tag>
+              </div>
+              <div v-else-if="row.involvedFields">
+                涉及: {{ row.involvedFields.join(', ') }}
+              </div>
+            </template>
+          </el-table-column>
+          <el-table-column prop="logicDescription" label="逻辑描述" min-width="200" show-overflow-tooltip />
+          <el-table-column prop="deductScore" label="扣分" width="80">
+            <template #default="{ row }">
+              <span style="color: #F56C6C; font-weight: bold;">{{ row.deductScore }}</span>
+            </template>
+          </el-table-column>
+        </el-table>
+      </div>
 
       <el-divider content-position="left">按字段分组的缺陷</el-divider>
       
@@ -122,6 +155,62 @@ const getScoreColor = (score) => {
 const handleCheck = async () => {
   if (!form.value.a48 || !form.value.a49) {
     ElMessage.warning('请输入完整的病案号')
+    return
+  }
+  
+  // 模拟数据测试逻辑
+  if (form.value.a48 === 'TEST' && form.value.a49 === 'CROSS') {
+    checking.value = true
+    setTimeout(() => {
+      result.value = {
+        mrKey: "TEST_CASE_001",
+        b15: "2024-01-01",
+        finalScore: 76.0,
+        defectCount: 1,
+        totalDeduct: 4.0,
+        crossDefectCount: 1,
+        crossTotalDeduct: 0.0,
+        crossDefects: [
+          {
+            ruleCode: "RULE_CROSS_D26_TRANSFUSION_FEE1",
+            ruleDescription: "存在输血记录，未发生血液费用",
+            crossType: "transfusion_logic",
+            involvedFields: ["输血记录", "血液费用"],
+            fieldValues: {
+              "输血记录": "存在",
+              "血液费用": "无"
+            },
+            logicDescription: "输血记录与血液费用逻辑不一致",
+            severity: "medium",
+            deductScore: 0.0
+          }
+        ],
+        defectsByField: {
+           "A18x01": [
+              {
+                 "fieldCode": "A18x01",
+                 "fieldName": "新生儿出生体重",
+                 "actualValue": "0",
+                 "expectedValue": "100.0-9999.0",
+                 "ruleDescription": "体重范围检查",
+                 "deductScore": 4.0
+              }
+           ]
+        },
+        allDefects: [
+            {
+                 "fieldCode": "A18x01",
+                 "fieldName": "新生儿出生体重",
+                 "actualValue": "0",
+                 "expectedValue": "100.0-9999.0",
+                 "ruleDescription": "体重范围检查",
+                 "deductScore": 4.0
+            }
+        ]
+      }
+      checking.value = false
+      ElMessage.success('已加载测试数据')
+    }, 500)
     return
   }
   

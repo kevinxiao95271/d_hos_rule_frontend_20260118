@@ -100,6 +100,10 @@
           <el-descriptions-item label="总缺陷数">
             <el-tag type="danger">{{ defectStats.totalDefectCount }}</el-tag>
           </el-descriptions-item>
+          <el-descriptions-item label="Cross总缺陷数">
+            <el-tag type="warning">{{ defectStats.crossDefectCount || 0 }}</el-tag>
+            <span v-if="defectStats.crossTotalDeduct" style="margin-left: 5px; color: #F56C6C;">(扣 {{ defectStats.crossTotalDeduct }} 分)</span>
+          </el-descriptions-item>
         </el-descriptions>
 
         <el-divider content-position="left">按字段分组的缺陷统计</el-divider>
@@ -399,7 +403,9 @@ const handleViewDefects = async (row) => {
       // 汇总统计
       defectStats.value = {
         caseCount: cases.length,
-        totalDefectCount: cases.reduce((sum, c) => sum + (c.defectCount || 0), 0)
+        totalDefectCount: cases.reduce((sum, c) => sum + (c.defectCount || 0), 0),
+        crossDefectCount: cases.reduce((sum, c) => sum + (c.crossDefectCount || 0), 0),
+        crossTotalDeduct: cases.reduce((sum, c) => sum + (c.crossTotalDeduct || 0), 0)
       }
       
       // 按字段汇总缺陷
